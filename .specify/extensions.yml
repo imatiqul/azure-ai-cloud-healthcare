@@ -2,6 +2,7 @@ installed:
 - agentic
 - agentic-connect
 - agentic-hipaa
+- agentic-mcp
 - agentic-product
 - agentic-quality
 - agentic-system

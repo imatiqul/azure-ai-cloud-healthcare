@@ -21,6 +21,7 @@ $ARGUMENTS
 
    The command reads the reviews of that pull request and takes the decision, the commit, the reviewer and the role from the review that carries the line. If it says that nothing was recorded, report why as it is printed, and do not fill the values in by hand.
    Add `--exception` when the reviewer also authored the change and the project allows it.
+   Where the default branch dismisses an approval when a commit is pushed, a record pushed onto the pull request that carries the review dismisses that review. Then either the reviewer approves again with the same line, which the checks accept in its place, or the record is committed after the merge, on a branch of its own. The command prints a note when it can tell. Run it once: it writes nothing where the gate is recorded already for the same evidence.
 
 ## Rules for the agent
 

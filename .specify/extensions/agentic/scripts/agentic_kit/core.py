@@ -337,17 +337,20 @@ def audit_append(root: Path, log: str, actor: dict, action: str, **fields: Any) 
     import datetime
     path = Path(root) / KIT_DIR / "audit" / f"{log}.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
-    prev, seq = GENESIS, 0
+    prev, seq, start = GENESIS, 0, ""
     if path.exists():
-        lines = [x for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        text = path.read_text(encoding="utf-8")
+        lines = [x for x in text.splitlines() if x.strip()]
         if lines:
             last = json.loads(lines[-1])
             prev, seq = last["hash"], int(last["seq"])
+        if text and not text.endswith("\n"):
+            start = "\n"  # the last entry has no line end: the new one still goes on a line of its own (PRV-15)
     entry = {"seq": seq + 1, "at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
              "actor": actor, "action": action, **fields, "prev": prev}
     entry["hash"] = entry_hash(entry)
     with path.open("a", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(entry, sort_keys=True, separators=(",", ":")) + "\n")
+        fh.write(start + json.dumps(entry, sort_keys=True, separators=(",", ":")) + "\n")
     return entry
 
 
