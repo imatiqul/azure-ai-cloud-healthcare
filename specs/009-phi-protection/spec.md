@@ -7,7 +7,7 @@ principles: [P-7]
 touches: [lib-infrastructure, lib-service-defaults, agent-service, shell, encounters-mfe]
 depends_on:
   nodes: [azure-openai]
-  specs: [001-fail-closed-auth, 003-identity-from-token, 004-audit-identity, 005-triage-validation, 008-audit-append-only, 015-audit-write-durable, 016-audit-record-content]
+  specs: [001-fail-closed-auth, 003-identity-from-token, 004-audit-identity, 005-triage-validation, 008-audit-append-only, 015-audit-write-durable, 016-audit-record-content, 020-repository-hygiene]
 ---
 # Feature Specification: PHI is redacted at the boundaries, encrypted in the field, and kept out of browser storage
 

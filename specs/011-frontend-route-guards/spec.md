@@ -7,7 +7,7 @@ principles: [P-1, P-2]
 touches: [pkg-auth-client, shell, encounters-mfe, engagement-mfe, pophealth-mfe, revenue-mfe, scheduling-mfe, triage-mfe, voice-mfe]
 depends_on:
   nodes: [entra-id]
-  specs: [001-fail-closed-auth, 009-phi-protection]
+  specs: [001-fail-closed-auth, 009-phi-protection, 020-repository-hygiene]
 ---
 # Feature Specification: Frontend routes are guarded, and sign-in never fails silently
 

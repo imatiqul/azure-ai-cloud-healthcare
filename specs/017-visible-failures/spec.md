@@ -7,7 +7,7 @@ principles: [P-23]
 touches: [repo-config, agent-service]
 depends_on:
   nodes: []
-  specs: [004-audit-identity, 005-triage-validation, 009-phi-protection, 012-no-fabricated-data, 013-migrations-production-engine]
+  specs: [004-audit-identity, 005-triage-validation, 009-phi-protection, 012-no-fabricated-data, 013-migrations-production-engine, 020-repository-hygiene]
 ---
 # Feature Specification: Failures are visible: no swallowed errors, discarded tasks or blocking startup
 

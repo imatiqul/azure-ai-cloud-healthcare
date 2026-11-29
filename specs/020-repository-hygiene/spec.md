@@ -7,7 +7,7 @@ principles: [P-24]
 touches: [repo-config, shell]
 depends_on:
   nodes: []
-  specs: [009-phi-protection, 011-frontend-route-guards, 017-visible-failures, 018-reviewable-files]
+  specs: []
 ---
 # Feature Specification: The repository holds source, and its licence statements agree
 
@@ -16,6 +16,7 @@ depends_on:
 - **Requirement IDs exercised:** GOV-9, MAP-8, TRC-1, PRD-1 to PRD-3
 - **Assumptions:** A1 and A2 under "Questions for G2". The tier follows the components
 - **Unverified:** nothing was built or run; the evidence is from reading files in Phase 1 and file listings on 2026-11-22
+- **Order:** on 2026-11-28 the owner decided that this spec no longer waits on specs 009, 011, 017 and 018. It shares the shell with 009, 011 and 018 and the repository's configuration with 017, so those four now come after it, and each names it under `depends_on`
 
 ## Finding
 M4, confirmed in Phase 1. There are 47 tracked `.map` files under `@mf-types`, a tracked Playwright report that `.gitignore` lists, and a README that says "Proprietary - all rights reserved" while LICENSE is MIT. A listing on 2026-11-22 finds 134 tracked files under `frontend/apps/shell/@mf-types`.
