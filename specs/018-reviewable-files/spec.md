@@ -7,7 +7,7 @@ principles: [P-24, P-21]
 touches: [shell, voice-mfe, fhir-service]
 depends_on:
   nodes: []
-  specs: [004-audit-identity, 009-phi-protection, 011-frontend-route-guards, 013-migrations-production-engine]
+  specs: [004-audit-identity, 009-phi-protection, 011-frontend-route-guards, 013-migrations-production-engine, 020-repository-hygiene]
 ---
 # Feature Specification: Source files stay small enough to review
 
