@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 
 from agentic_kit import adapters
-from agentic_kit.checks_gov import required_gates
+from agentic_kit.checks_gov import record_faults, required_gates
 from agentic_kit.core import REGISTRY, Context, KitError, evidence_hash, run_check
 from agentic_kit.lanes import approved_records
 
@@ -106,8 +106,8 @@ def mirror(ctx: Context, change: str, commit: str | None, write: bool = False, m
             if not files:
                 continue
             digest = evidence_hash(ctx.src, spec, gate, files)
-            if gate in records and (records[gate][1].get("evidence") or {}).get("hash") == digest:
-                continue
+            if gate in records and (records[gate][1].get("evidence") or {}).get("hash") == digest and not record_faults(ctx, *records[gate]):
+                continue  # recorded already, and sound: a record that CK-GATE-RECORD rejects is recorded again (HQR-4)
             found = stated_reviews(ctx, spec, gate, change, digest, any_role=False, reviews=reviews)
             if not found["stated"]:
                 continue

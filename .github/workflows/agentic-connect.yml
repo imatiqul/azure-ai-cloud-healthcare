@@ -1,5 +1,5 @@
 # agentic-connect: notifications, review mirroring and intake.
-# Copied on 2026-11-28 from .specify/extensions/agentic-connect/ci/github-actions.yml. Three things differ from it:
+# Copied on 2026-11-29 from .specify/extensions/agentic-connect/ci/github-actions.yml. Three things differ from it:
 #   - the weekday timer is left out, so the intake job runs only when a person starts it. Every branch pushed to this
 #     repository is permanent (the ruleset BranchDelete), and each intake run that finds something pushes one;
 #   - the notify job names no secret, because connect.yml configures no notification channel;

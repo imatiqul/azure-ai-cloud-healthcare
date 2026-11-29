@@ -24,7 +24,7 @@ import yaml
 from . import core
 from .checks_gov import IMPLEMENTATION_GATE, people_by_role, today
 from .checks_trace import _FR
-from .core import KIT_DIR, Context, KitError, Result, audit_append, check
+from .core import KIT_DIR, Context, KitError, Result, audit_append, check, open_log, refuse_link
 
 LOG_NAME = "decision-log.yml"
 SCHEMA = "agentic-decision-log/1"
@@ -273,11 +273,12 @@ def render(doc: dict) -> str:
 
 
 def write(ctx: Context, spec: str, doc: dict) -> str:
-    """Write a spec's log into the working copy, and give its path. Nothing is judged here: `validate` and the check do that."""
+    """Write a spec's log into the working copy, and give its path. Nothing is judged here: `validate` and the check do that.
+    The log is not written through a link at its path (HQR-7)."""
     rel = log_path(spec)
-    path = ctx.src.root / rel
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(render(doc), encoding="utf-8", newline="\n")
+    (ctx.src.root / rel).parent.mkdir(parents=True, exist_ok=True)
+    with open_log(ctx.src.root, rel, "w") as fh:
+        fh.write(render(doc))
     return rel
 
 
@@ -326,10 +327,12 @@ def _refs(ctx: Context, spec: str, affects) -> list[str]:
 
 
 def _audit_ready(ctx: Context, spec: str) -> None:
-    """Raise where the spec's audit log cannot take one more entry: its last line is not an entry the kit can read (PRV-2).
-    Asked before the log is written, so that the log never changes without its line in the audit log."""
+    """Raise where the spec's audit log cannot take one more entry: its last line is not an entry the kit can read (PRV-2),
+    or a link is at its path (HQR-7). Asked before the log is written, so that the log never changes without its line in
+    the audit log."""
     rel = f"{KIT_DIR}/audit/{spec}.jsonl"
     path = ctx.src.root / rel
+    refuse_link(ctx.src.root, rel)
     if not path.exists():
         return
     if not path.is_file():

@@ -16,7 +16,7 @@ These files were written with [agentic-spec-kit](https://github.com/imatiqul/age
 | `system-map/map.yml` | What exists and what depends on what: 100 components and 206 dependencies |
 | `specs/` | 25 specs, one per finding of the review. 6 have a plan; 5 have a task list |
 | `.specify/agentic/work/`, `.specify/agentic/runs/` | What agents did, task by task and step by step, for: `004-audit-identity` |
-| `.specify/extensions/` | The kit's own code: 8 extensions, as the kit's installer and Spec Kit copied them, last on 2026-11-28. It is not edited here: a change to the kit is made in agentic-spec-kit and installed again |
+| `.specify/extensions/` | The kit's own code: 8 extensions, as the kit's installer and Spec Kit copied them, last on 2026-11-29. It is not edited here: a change to the kit is made in agentic-spec-kit and installed again |
 | `.specify/agentic/connect.yml` | Where requirements come from: this repository's issues with the label `kit-live-test`, and one GitHub Project |
 | `.specify/agentic/intake/` | Requirements as they arrived from there, one record each: 1 since 2026-11-27. A record is a request, not a decision; a Product Owner triages it |
 | `.github/workflows/agentic-*.yml` | 3 workflows: the kit's checks on every pull request; the intake of requirements, notifications and the mirroring of reviews into decision records, which the repository variable `AGENTIC_MIRROR` turns on; and one that opens a pull request as the workflow's own account |
@@ -25,7 +25,7 @@ These files were written with [agentic-spec-kit](https://github.com/imatiqul/age
 
 Spec 020's G1 and G2 were passed by a pull-request review on 2026-11-27, on pull request #87, and their decision records are on `main` since #88. No other gate has been passed by a review. What the owner approved in conversation is written at the top of each document, in his words, and is marked there as not being a decision record.
 
-Since 2026-11-26 the kit's code is in this repository, for its pipeline. The 8 extensions are a copy of agentic-spec-kit at commit `819bd75`, made on 2026-11-28 by that repository's `scripts/install.sh` with the Regulated profile and the HIPAA pack, and, for the eighth, the MCP server `agentic-mcp`, by Spec Kit's `specify extension add`: no profile installs it. The copies before were of `43f672e`, on 2026-11-26, and of `ce58712`, on 2026-11-27; what changed between them is in that repository's `docs/release-notes.md`. To run the checks from a checkout of this repository, with Python 3.10 or later and PyYAML:
+Since 2026-11-26 the kit's code is in this repository, for its pipeline. The 8 extensions are a copy of agentic-spec-kit at commit `8e4e441`, made on 2026-11-29 by that repository's `scripts/install.sh` with the Regulated profile and the HIPAA pack, and, for the eighth, the MCP server `agentic-mcp`, by Spec Kit's `specify extension add`: no profile installs it. The copies before were of `43f672e`, on 2026-11-26, and of `ce58712`, on 2026-11-27; what changed between them is in that repository's `docs/release-notes.md`. To run the checks from a checkout of this repository, with Python 3.10 or later and PyYAML:
 
 ```bash
 python .specify/extensions/agentic/scripts/agentic.py check

@@ -352,7 +352,8 @@ def _recorded_already(ctx: Context, spec: str, gate: str, decision: str, digest:
                       exception: bool = False, conditions: list[str] | None = None) -> str:
     """What to say where the gate already has a record for this decision and this evidence, with the same exception, the
     same conditions and the same people in the same roles as `wanted` (who:role:ref), and each review it names still bears
-    it out, as it is or through a later review that stands for it (BWR-3, PRV-3). Empty where a record has to be written.
+    it out, as it is or through a later review that stands for it (BWR-3, PRV-3). Empty where a record has to be written,
+    and so for a record that CK-GATE-RECORD rejects, which is written anew from the reviews (HQR-3).
     Which of a person's equivalent reviews the record names is not compared."""
     path = ctx.src.root / KIT_DIR / "decisions" / spec / f"{gate}.yml"
     if not path.is_file():
@@ -372,7 +373,9 @@ def _recorded_already(ctx: Context, spec: str, gate: str, decision: str, digest:
     people = {(str(item).split(":", 2)[0].lower(), (str(item).split(":", 2) + ["", ""])[1]) for item in wanted or []}
     if people != {(str(ap.get("reviewer") or "").lower(), str(ap.get("role") or "")) for ap in approvals}:
         return ""
-    from .checks_gov import _review, standing_review
+    from .checks_gov import _review, record_faults, standing_review
+    if record_faults(ctx, f"{KIT_DIR}/decisions/{spec}/{gate}.yml", old):
+        return ""
     adapter = adapters.enforcement(ctx)
     wanted = "CHANGES_REQUESTED" if decision == "reject" else "APPROVED"
     said = []
