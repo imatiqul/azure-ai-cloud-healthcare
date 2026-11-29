@@ -14,7 +14,7 @@ These files were written with [agentic-spec-kit](https://github.com/imatiqul/age
 | `.specify/agentic/` | Kit settings (Regulated profile, HIPAA pack), who holds which role, what checks each principle, the audit log |
 | `.specify/agentic/agents/` | 16 agent specs: what each agent may read, write and run, and what it never does |
 | `system-map/map.yml` | What exists and what depends on what: 100 components and 206 dependencies |
-| `specs/` | 25 specs, one per finding of the review. 6 have a plan; 5 have a task list |
+| `specs/` | 25 specs, one per finding of the review. 7 have a plan; 5 have a task list |
 | `.specify/agentic/work/`, `.specify/agentic/runs/` | What agents did, task by task and step by step, for: `004-audit-identity` |
 | `.specify/extensions/` | The kit's own code: 8 extensions, as the kit's installer and Spec Kit copied them, last on 2026-11-29. It is not edited here: a change to the kit is made in agentic-spec-kit and installed again |
 | `.specify/agentic/connect.yml` | Where requirements come from: this repository's issues with the label `kit-live-test`, and one GitHub Project |
@@ -23,7 +23,7 @@ These files were written with [agentic-spec-kit](https://github.com/imatiqul/age
 
 ## State
 
-Spec 020's G1 and G2 were passed by a pull-request review on 2026-11-27, on pull request #87, and their decision records are on `main` since #88. No other gate has been passed by a review. What the owner approved in conversation is written at the top of each document, in his words, and is marked there as not being a decision record.
+Spec 020's G1, G2 and G3 are passed. G1 and G2 were first passed by a pull-request review on 2026-11-27, on pull request #87, with their decision records on `main` since #88. Each time the spec changed after that, they were passed again, both times on 2026-11-29: on #90, whose records came after its merge, in #91; and on #93, together with G3. The records of #93 were pushed onto that pull request itself. They name the owner's first approval there, which the push of the records dismissed, and the checks take his second, with the same lines, in its place. No other gate has been passed by a review. What the owner approved in conversation is written at the top of each document, in his words, and is marked there as not being a decision record.
 
 Since 2026-11-26 the kit's code is in this repository, for its pipeline. The 8 extensions are a copy of agentic-spec-kit at commit `eee22a0`, made on 2026-11-29 by that repository's `scripts/install.sh` with the Regulated profile and the HIPAA pack, and, for the eighth, the MCP server `agentic-mcp`, by Spec Kit's `specify extension add`: no profile installs it. The copies before were of `43f672e`, on 2026-11-26, of `ce58712`, on 2026-11-27, and of `8e4e441`, on 2026-11-29; what changed between them is in that repository's `docs/release-notes.md`. To run the checks from a checkout of this repository, with Python 3.10 or later and PyYAML:
 
