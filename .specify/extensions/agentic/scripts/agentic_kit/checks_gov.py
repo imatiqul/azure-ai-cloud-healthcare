@@ -10,7 +10,7 @@ import re
 import subprocess
 
 from . import adapters
-from .core import (DECISIONS, GATES, IMPLEMENTATION_HOOKS, KIT_DIR, PROFILE_GATES, PROFILES, REGISTRY, TIERS, Context, KitError,
+from .core import (DECISIONS, GATES, IMPLEMENTATION_HOOKS, KIT_DIR, PROFILE_GATES, PROFILES, REGISTRY, TIERS, Context, KitError, Outside,
                    Result, check, evidence_hash, front_matter, match_any, parse_approval_lines)
 
 #: Roles that must approve each gate. Standard and Regulated need all of them; Lite needs any one.
@@ -91,10 +91,16 @@ def as_date(value) -> datetime.date | None:
 
 
 def decisions(ctx: Context) -> list[tuple[str, dict]]:
+    """Every decision record, with its path. One that is not a mapping counts as an empty record, and so does one that a
+    reader held to the project refuses: nothing outside the project approves a gate there, and the other records are read
+    as before (HQR-9)."""
     out = []
     for rel in ctx.src.files(f"{KIT_DIR}/decisions"):
         if rel.endswith(".yml"):
-            data = ctx.src.yaml(rel)
+            try:
+                data = ctx.src.yaml(rel)
+            except Outside:
+                data = None
             out.append((rel, data if isinstance(data, dict) else {}))
     return out
 
@@ -615,6 +621,14 @@ def _approver_problems(ctx: Context, adapter, holders: dict, review, change: str
     return out
 
 
+def on_another_commit(rec: dict, review, stood) -> bool:
+    """CK-APPROVER's rule for the commit of a review that a record names: the review is on the commit the decision names.
+    A later review that stands for a dismissed one is not held to it: that one was checked by its evidence (BWR-2).
+    `record --change` asks the same before it keeps a record as it is (HQR-10)."""
+    commit = _commit(rec)
+    return not stood and (bool(commit) and not (review.commit.startswith(commit) or commit.startswith(review.commit)) or not review.commit)
+
+
 @check("CK-APPROVER", ("GOV-6", "GOV-7", "GOV-16"), "every approval comes from an entitled human through the enforcement channel")
 def ck_approver(ctx: Context, res: Result) -> None:
     adapter = adapters.enforcement(ctx)
@@ -637,9 +651,8 @@ def ck_approver(ctx: Context, res: Result) -> None:
             problems = _approver_problems(ctx, adapter, holders, review, change, ap.get("reviewer", ""), ap.get("role"))
             if review.state != wanted_state:
                 problems.append(f"the review state is {review.state or 'unknown'}, not {wanted_state}")
-            commit = _commit(rec)
-            if not stood and (commit and not (review.commit.startswith(commit) or commit.startswith(review.commit)) or not review.commit):
-                problems.append("the review is on a different commit from the decision")  # one that stands in was checked by its evidence (BWR-2)
+            if on_another_commit(rec, review, stood):
+                problems.append("the review is on a different commit from the decision")
             if review.reviewer.lower() in adapter.authors(change):
                 if not allow_exception:
                     problems.append(f"{review.reviewer} authored the change and exceptions are forbidden")

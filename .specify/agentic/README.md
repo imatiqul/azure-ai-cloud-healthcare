@@ -25,7 +25,7 @@ These files were written with [agentic-spec-kit](https://github.com/imatiqul/age
 
 Spec 020's G1 and G2 were passed by a pull-request review on 2026-11-27, on pull request #87, and their decision records are on `main` since #88. No other gate has been passed by a review. What the owner approved in conversation is written at the top of each document, in his words, and is marked there as not being a decision record.
 
-Since 2026-11-26 the kit's code is in this repository, for its pipeline. The 8 extensions are a copy of agentic-spec-kit at commit `8e4e441`, made on 2026-11-29 by that repository's `scripts/install.sh` with the Regulated profile and the HIPAA pack, and, for the eighth, the MCP server `agentic-mcp`, by Spec Kit's `specify extension add`: no profile installs it. The copies before were of `43f672e`, on 2026-11-26, and of `ce58712`, on 2026-11-27; what changed between them is in that repository's `docs/release-notes.md`. To run the checks from a checkout of this repository, with Python 3.10 or later and PyYAML:
+Since 2026-11-26 the kit's code is in this repository, for its pipeline. The 8 extensions are a copy of agentic-spec-kit at commit `eee22a0`, made on 2026-11-29 by that repository's `scripts/install.sh` with the Regulated profile and the HIPAA pack, and, for the eighth, the MCP server `agentic-mcp`, by Spec Kit's `specify extension add`: no profile installs it. The copies before were of `43f672e`, on 2026-11-26, of `ce58712`, on 2026-11-27, and of `8e4e441`, on 2026-11-29; what changed between them is in that repository's `docs/release-notes.md`. To run the checks from a checkout of this repository, with Python 3.10 or later and PyYAML:
 
 ```bash
 python .specify/extensions/agentic/scripts/agentic.py check

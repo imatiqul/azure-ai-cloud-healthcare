@@ -35,6 +35,17 @@ class KitError(Exception):
     """A problem with inputs that stops a check from running at all."""
 
 
+class Outside(KitError):
+    """A file or a folder of the working tree that a link or `..` leads out of the project, asked of a reader that is held to
+    the project."""
+
+
+#: Set in the environment of a process that reads a project for someone else, as the MCP server sets it for itself when it
+#: starts: from then on the kit's reader opens no file of the working tree that leads out of the project, and lists nothing
+#: of a folder that does (HQR-9). A person's own commands do not set it, and read as they did.
+CONTAINED = "AGENTIC_READS_CONTAINED"
+
+
 _PARSED: dict[str, Any] = {}   # parsed YAML by the hash of its text; see Source.yaml
 
 
@@ -74,9 +85,18 @@ class Source:
         p = subprocess.run(["git", "-C", str(self.root), "cat-file", "-e", f"{self.ref}:{rel}"], capture_output=True)
         return p.returncode == 0
 
+    def _leads_out(self, path: Path) -> bool:
+        """Whether a path of the working tree ends outside the project, through a link or `..`. Nothing at it is opened."""
+        real = path.resolve()
+        return real != self.root and self.root not in real.parents
+
     def read_bytes(self, rel: str) -> bytes:
-        """The file's content, the same from a working copy and from a commit: see `unix_line_ends`."""
+        """The file's content, the same from a working copy and from a commit: see `unix_line_ends`. Where the process is
+        held to the project (`CONTAINED`), a file of the working tree that leads out of it is refused by where its path
+        leads, before it is opened (HQR-9)."""
         if self.ref is None:
+            if os.environ.get(CONTAINED) and self._leads_out(self.root / rel):
+                raise Outside(f"{rel} leads out of the project, and this process reads no file outside it")
             return unix_line_ends((self.root / rel).read_bytes())
         p = subprocess.run(["git", "-C", str(self.root), "show", f"{self.ref}:{rel}"], capture_output=True)
         if p.returncode:
@@ -87,15 +107,26 @@ class Source:
         return self.read_bytes(rel).decode("utf-8-sig", errors="replace")
 
     def files(self, under: str = "") -> list[str]:
-        """Repository-relative paths of regular files, '/'-separated, sorted."""
+        """Repository-relative paths of regular files, '/'-separated, sorted. Where the process is held to the project
+        (`CONTAINED`), a folder of the working tree that leads out of it is refused, and nothing is listed that lies under
+        such a folder further down, whether or not the walk goes through a link there: no name comes from outside the
+        project (HQR-9)."""
         if self.ref is None:
             base = self.root / under if under else self.root
+            held = bool(os.environ.get(CONTAINED))
+            if held and self._leads_out(base):
+                raise Outside(f"{under} leads out of the project, and this process lists no folder outside it")
             if not base.exists():
                 return []
-            out = []
+            out, ours = [], {}
             for p in base.rglob("*"):
                 rel = p.relative_to(self.root).as_posix()
                 if p.is_file() and not rel.startswith(".git/") and "/node_modules/" not in f"/{rel}":
+                    if held:
+                        if p.parent not in ours:  # each folder is asked once
+                            ours[p.parent] = not self._leads_out(p.parent)
+                        if not ours[p.parent]:
+                            continue
                     out.append(rel)
             return sorted(out)
         listing = self._git("ls-tree", "-r", "--name-only", self.ref, "--", under or ".")

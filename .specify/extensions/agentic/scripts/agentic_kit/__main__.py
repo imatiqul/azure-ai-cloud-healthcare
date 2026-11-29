@@ -217,7 +217,11 @@ def stated_reviews(ctx: Context, spec: str, gate: str, change: str, digest: str,
 
     Only reviews by a person are read, and of those only the ones that carry the gate's line for that evidence, in the
     review state the line's decision asks for. Nothing is judged here: CK-APPROVER and CK-GATE-MIRROR read the reviews again.
-    `any_role`: one needed role is enough. Left out, that is so in Lite, as it is for CK-APPROVER."""
+    `any_role`: one needed role is enough. Left out, that is so in Lite, as it is for CK-APPROVER.
+
+    `elsewhere` holds the reviews that only carry the line (LRV-7): by a person who holds a role the gate still needs,
+    with the line for that evidence in their text, in another state than the line's decision asks for, such as a comment
+    or a dismissed review. They state nothing and cover no role; they are there to be named."""
     from .checks_gov import people_by_role
     if any_role is None:
         any_role = ctx.profile == "lite"
@@ -243,12 +247,52 @@ def stated_reviews(ctx: Context, spec: str, gate: str, change: str, digest: str,
                 approvals.append((who.reviewer, role, who))
         if any_role and approvals:
             missing = []
-    return {"stated": stated, "decision": decision if stated else None, "approvals": approvals, "missing": missing, "needed": list(needed)}
+    still_open = [role for role in (missing if stated else needed) if role]
+    elsewhere, seen = [], set()
+    for r in reviews:
+        for g, said, d in parse_approval_lines(r.body):
+            if (g == gate and d == digest and r.state != REVIEW_STATES[said] and r.id not in seen
+                    and any(r.reviewer.lower() in holders.get(role, set()) for role in still_open)):
+                seen.add(r.id)
+                elsewhere.append((r, said))
+    return {"stated": stated, "decision": decision if stated else None, "approvals": approvals, "missing": missing, "needed": list(needed),
+            "elsewhere": elsewhere}
+
+
+def line_elsewhere(change: str, review, decision: str) -> str:
+    """What to say of a review that carries a gate's line in a state that does not count (LRV-8): which review, whose,
+    in which state, where alone a line counts, and what to do. The kit cannot tell who opened a pull request, so it
+    says what holds where the reviewer did."""
+    back = decision == "reject"
+    kind = "a review that requests changes" if back else "an approving review"
+    said = (f"review {review.id} by {review.reviewer} carries the line, and its state is {review.state or 'not given'}, "
+            f"not {REVIEW_STATES[decision]}. A line {'that sends a gate back ' if back else ''}counts only in {kind}. ")
+    if review.state == "DISMISSED":
+        return said + f"{review.reviewer} {'requests changes' if back else 'approves'} again with the same line"
+    said += f"{review.reviewer} submits it again in {kind} of {change}"
+    if back:
+        return said
+    return said + (". Where the reviewer opened the pull request, the channel may not offer an approval: GitHub lets nobody approve a "
+                   "pull request they opened. Another account then opens it, as the kit's workflow agentic-open-pull-request does")
+
+
+def lines_elsewhere(change: str, elsewhere: list) -> str:
+    """One sentence for a gate: what `line_elsewhere` says of the last such review, and how many earlier ones there are (LRV-9)."""
+    review, decision = elsewhere[-1]
+    earlier = len(elsewhere) - 1
+    more = "" if not earlier else (f". {earlier} earlier review{'s carry' if earlier > 1 else ' carries'} it in a state that does not count as well")
+    return line_elsewhere(change, review, decision) + more
 
 
 def _from_reviews(ctx: Context, args, digest: str) -> tuple | str:
     """For `record --change`: the decision, the commit and the approvals that the reviews give, or the reason nothing can be recorded (REC-3)."""
     found = stated_reviews(ctx, args.spec, args.gate, args.change, digest)
+    named = "".join(f"\n  {line_elsewhere(args.change, r, said)}." for r, said in found["elsewhere"])  # LRV-8
+    if not found["stated"] and named:
+        count = len(found["elsewhere"])
+        return (f"no review on {args.change} states {args.gate} of {args.spec} as its evidence stands now, "
+                f"but {'one carries' if count == 1 else f'{count} carry'} its line where it does not count:{named}\n"
+                f"The line is:\n\n  {approval_line(args.gate, 'approve', digest)}\n")
     if not found["stated"]:
         return (f"no review on {args.change} carries the line for {args.gate} of {args.spec} as its evidence stands now.\n"
                 f"The line is:\n\n  {approval_line(args.gate, 'approve', digest)}\n\n"
@@ -257,7 +301,7 @@ def _from_reviews(ctx: Context, args, digest: str) -> tuple | str:
     if found["missing"]:
         return (f"the line is carried by a review of {carriers}, but {args.gate} still needs "
                 f"{'one of' if ctx.profile == 'lite' else 'each of'}: {', '.join(found['missing'])}. "
-                "A reviewer has to hold the role in roles.yml on the base branch.")
+                "A reviewer has to hold the role in roles.yml on the base branch." + named)
     used = {r.id: r for _, _, r in found["approvals"]}
     commits = sorted({r.commit for r in used.values()})
     if len(commits) != 1 or not commits[0]:
@@ -353,7 +397,8 @@ def _recorded_already(ctx: Context, spec: str, gate: str, decision: str, digest:
     """What to say where the gate already has a record for this decision and this evidence, with the same exception, the
     same conditions and the same people in the same roles as `wanted` (who:role:ref), and each review it names still bears
     it out, as it is or through a later review that stands for it (BWR-3, PRV-3). Empty where a record has to be written,
-    and so for a record that CK-GATE-RECORD rejects, which is written anew from the reviews (HQR-3).
+    and so for a record that CK-GATE-RECORD rejects (HQR-3), or that names another commit than its review is on, as
+    CK-APPROVER asks (HQR-10): either is written anew from the reviews.
     Which of a person's equivalent reviews the record names is not compared."""
     path = ctx.src.root / KIT_DIR / "decisions" / spec / f"{gate}.yml"
     if not path.is_file():
@@ -373,7 +418,7 @@ def _recorded_already(ctx: Context, spec: str, gate: str, decision: str, digest:
     people = {(str(item).split(":", 2)[0].lower(), (str(item).split(":", 2) + ["", ""])[1]) for item in wanted or []}
     if people != {(str(ap.get("reviewer") or "").lower(), str(ap.get("role") or "")) for ap in approvals}:
         return ""
-    from .checks_gov import _review, record_faults, standing_review
+    from .checks_gov import _review, on_another_commit, record_faults, standing_review
     if record_faults(ctx, f"{KIT_DIR}/decisions/{spec}/{gate}.yml", old):
         return ""
     adapter = adapters.enforcement(ctx)
@@ -384,6 +429,8 @@ def _recorded_already(ctx: Context, spec: str, gate: str, decision: str, digest:
         review, stood = standing_review(ctx, adapter, change, review, old)
         if review is None or review.state != wanted or review.reviewer.lower() != str(ap.get("reviewer") or "").lower() \
                 or (gate, decision, digest) not in parse_approval_lines(review.body):  # its text may have been edited (PRV-11)
+            return ""
+        if on_another_commit(old, review, stood):  # CK-APPROVER rejects the record: it is written anew, with the review's commit (HQR-10)
             return ""
         said.append(f"review {review.id}" + (f" (for review {str(ap.get('review_ref')).split('#review-', 1)[-1]}, which was dismissed)" if stood else ""))
     return (f"{gate} of {spec} is recorded already for this evidence ({path.relative_to(ctx.src.root).as_posix()}), and "

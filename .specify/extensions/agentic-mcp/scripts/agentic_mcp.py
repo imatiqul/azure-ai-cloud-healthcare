@@ -88,6 +88,9 @@ def main(argv=None) -> int:
         from agentic_kit import core
     except ImportError as wrong:
         return stop(f"the kit could not be loaded ({wrong}). The agentic extension has to lie beside this one, and Python needs PyYAML")
+    # Before anything of the project is read: from here on the kit's reader, in this process, opens no file of the working
+    # tree that leads out of the project, for every tool and for the kit's commands that a tool runs (HQR-9).
+    os.environ[core.CONTAINED] = "1"
     try:
         loaded = core.load_plugins(CORE)
         from agentic_kit import adapters
