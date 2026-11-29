@@ -5,6 +5,7 @@ tier_declared: high
 owner_role: platform
 principles: [P-24]
 touches: [repo-config, shell]
+changes_existing_code: false
 depends_on:
   nodes: []
   specs: []
@@ -16,6 +17,7 @@ depends_on:
 - **Requirement IDs exercised:** GOV-9, MAP-8, TRC-1, PRD-1 to PRD-3
 - **Assumptions:** A1 and A2 under "Questions for G2". The tier follows the components
 - **Unverified:** nothing was built or run; the evidence is from reading files in Phase 1 and file listings on 2026-11-22
+- **Existing code:** on 2026-11-29, with the plan, the owner agreed to two edits of this spec. It says that it changes no existing code: it stops tracking generated files and a report, adds an ignore rule and adds a check to the pipeline. And AC-004 is marked as an abuse case, because it tests the threat that the plan's threat model names. No requirement changed
 - **Order:** on 2026-11-28 the owner decided that this spec no longer waits on specs 009, 011, 017 and 018. It shares the shell with 009, 011 and 018 and the repository's configuration with 017, so those four now come after it, and each names it under `depends_on`
 
 ## Finding
@@ -39,7 +41,7 @@ On 2026-11-24 the owner decided that the licence is MIT and merged pull request 
 - **AC-001** (verifies FR-001): Given the repository after the change, When tracked files are listed, Then none is under an `@mf-types` folder.
 - **AC-002** (verifies FR-002): Given the repository after the change, When tracked files are listed, Then no Playwright report is among them.
 - **AC-003** (verifies FR-003): Given the README and the LICENSE file, When the hygiene check compares them, Then both name the same licence.
-- **AC-004** (verifies FR-004): Given a change that adds a file matching an ignore rule, When the pipeline runs, Then it fails and names the file.
+- **AC-004** (verifies FR-004) (abuse case): Given a change that adds a file matching an ignore rule, When the pipeline runs, Then it fails and names the file.
 - **AC-005** (verifies FR-005): Given a clean checkout with no generated type files, When the frontend build runs, Then it succeeds.
 
 ## Non-Functional Requirements

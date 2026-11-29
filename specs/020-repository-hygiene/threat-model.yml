@@ -1,0 +1,10 @@
+schema: agentic-threats/1
+# Draft, waiting at gate G3.
+# The check answers TH-1 only for a file that an ignore rule names. A generated file that no rule names passes it,
+# as the 134 type files did. The plan's third change adds the rule for those.
+threats:
+  - id: TH-1
+    threat: A test report or another generated file that holds screenshots, responses or addresses from an environment with patient data is committed, with `git add --force` or with everything in a working copy at once, and stays readable in a public repository and in its history
+    category: information-disclosure
+    mitigation: FR-004
+    test: AC-004
