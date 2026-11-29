@@ -1,0 +1,30 @@
+schema: agentic-decision/1
+spec: 020-repository-hygiene
+gate: G3
+decision: approve
+commit: 5ad46d1f788c4098da7b0fb1f13c8e3b200363eb
+evidence:
+  hash: sha256:90aef92685d59c85403855721594db85666dbe330bcba4e480d9ef2d9e7ab8b9
+  files:
+  - specs/020-repository-hygiene/briefs/G3.md
+  - specs/020-repository-hygiene/impact.md
+  - specs/020-repository-hygiene/infra-change.yml
+  - specs/020-repository-hygiene/plan.md
+  - specs/020-repository-hygiene/privacy-impact.md
+  - specs/020-repository-hygiene/rollout.yml
+  - specs/020-repository-hygiene/threat-model.yml
+approvals:
+- reviewer: imatiqul
+  role: solutions-architect
+  review_ref: pull/93#review-6104390602
+- reviewer: imatiqul
+  role: frontend
+  review_ref: pull/93#review-6104390602
+- reviewer: imatiqul
+  role: platform
+  review_ref: pull/93#review-6104390602
+- reviewer: imatiqul
+  role: security-compliance
+  review_ref: pull/93#review-6104390602
+single_approver_exception: true
+audit_head: sha256:424ac99a94c2ed40114dfe70345e9c80a4499b94d24c553a63f66b743e987e66
