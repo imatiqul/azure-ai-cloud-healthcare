@@ -1,0 +1,5 @@
+schema: agentic-tools/1
+# The MCP servers coding agents may use in this repository. Read from the base branch.
+# A server launched through npx, uvx or similar must name an exact version; a container image must name a digest.
+mcp_servers:
+  - {name: agentic-spec-kit, command: python, args: [".specify/extensions/agentic-mcp/scripts/agentic_mcp.py", "--root", ".", "--allow-write", "decision-log"], reviewed_by: "islam.md.atiqul@gmail.com", reason: "Coding agents ask the kit about specs, gates and decision logs, and leave questions for a person in a spec's decision log"}
