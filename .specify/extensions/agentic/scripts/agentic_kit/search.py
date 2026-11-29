@@ -228,19 +228,37 @@ def _tracked(root: Path, text: str, regex: bool, ignore_case: bool) -> Iterator[
 
     The text is one argument after `-e`, and no shell runs: nothing in it is read as an option or as a command, so
     a text that starts with a dash is a text like any other (SRC-13). `-I` leaves binary files out. git itself reads
-    no untracked or ignored file here, and nothing behind a symbolic link."""
+    no untracked or ignored file here, and no file that is a symbolic link. It does read a tracked file through a folder
+    that has become a link, so a hit in a file that a link leads out of the project is left out here (HQR-11)."""
     command = ["git", "-C", str(root), *PINNED, "grep", "--no-color", "-I", "-n", "-z", "-E" if regex else "-F"]
     if ignore_case:
         command.append("-i")
     command += ["-e", end_of_line(text) if regex else text, "--"]
     line_ends: dict[str, int] = {}
+    ours: dict[str, bool] = {}
+    folders: dict[Path, bool] = {}
+
+    def own(path: str) -> bool:
+        """Whether the file is the project's own, as `_inside` says it: no link, and in no folder that a link leads out of
+        the project. Asked once for a file, and where a folder leads once for the folder: a common word has hits in many
+        files of one folder."""
+        if path not in ours:
+            file = root / path
+            if file.parent not in folders:
+                try:
+                    real = file.parent.resolve()
+                    folders[file.parent] = real == root or root in real.parents
+                except (OSError, RuntimeError):  # where it leads cannot be told: it is not taken for the project's own
+                    folders[file.parent] = False
+            ours[path] = folders[file.parent] and not file.is_symlink()
+        return ours[path]
 
     def past_the_end(path: str, number: int) -> bool:
         """Whether git names a line the file does not have. For a pattern that an empty line matches, such as `^$`,
         git (2.43.0) also gives the nothing that follows a file's last line end, as one more line."""
         if path not in line_ends:
             try:
-                line_ends[path] = (root / path).read_bytes().count(b"\n") if _inside(root, root / path) else number
+                line_ends[path] = (root / path).read_bytes().count(b"\n") if own(path) else number
             except OSError:
                 line_ends[path] = number   # it cannot be told: the hit is kept
         return number > line_ends[path]
@@ -253,7 +271,7 @@ def _tracked(root: Path, text: str, regex: bool, ignore_case: bool) -> Iterator[
         unread = None
         try:
             for path, number, line in _records(git.stdout):
-                if line or not past_the_end(path, number):
+                if own(path) and (line or not past_the_end(path, number)):
                     yield path, number, line
         except KitError as exc:
             unread = exc

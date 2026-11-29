@@ -25,7 +25,7 @@ from typing import Any, Callable
 from agentic_kit import reports
 from agentic_kit.__main__ import _captured
 from agentic_kit.checks_gov import decisions, lane, required_gates, spec_front
-from agentic_kit.core import GATES, KIT_DIR, REGISTRY, Context, KitError, Source
+from agentic_kit.core import GATES, KIT_DIR, REGISTRY, Context, KitError, Outside, Source
 
 from .protocol import Refused, Tool
 
@@ -224,20 +224,22 @@ def section(text: str, wanted: str, rel: str) -> str:
 
 def specs_list(project: Project, args: dict) -> str:
     ctx = project.context()
-    board = {row["spec"]: row for row in reports.board(ctx)}
     specs = []
     for spec in ctx.specs():
+        # One spec at a time, and where its path leads is asked before the kit reads anything of it: a file that the tool or
+        # the kit's reader refuses takes this spec's row, and no other's (MCP-18, HQR-9).
         try:
             project.inside(f"specs/{spec}/spec.md")
+            row = reports.board(ctx, only=[spec])[0]
+            front = spec_front(ctx, spec)
+            specs.append({"spec": spec, "title": title_of(ctx.src.read(f"specs/{spec}/spec.md")), "tier_declared": front.get("tier_declared"),
+                          "owner_role": front.get("owner_role"), "lane": lane(ctx, spec),
+                          "files": [name for name in SPEC_FILES.values() if ctx.src.exists(f"specs/{spec}/{name}")],
+                          "gates": row.get("gates"), "complete": row.get("complete")})
         except Refused as no:
             specs.append({"spec": spec, "refused": str(no)})
-            continue
-        front = spec_front(ctx, spec)
-        row = board.get(spec) or {}
-        specs.append({"spec": spec, "title": title_of(ctx.src.read(f"specs/{spec}/spec.md")), "tier_declared": front.get("tier_declared"),
-                      "owner_role": front.get("owner_role"), "lane": lane(ctx, spec),
-                      "files": [name for name in SPEC_FILES.values() if ctx.src.exists(f"specs/{spec}/{name}")],
-                      "gates": row.get("gates"), "complete": row.get("complete")})
+        except Outside as no:
+            specs.append({"spec": spec, "refused": f"{no}."})
     return records({"profile": ctx.profile, "specs": specs})
 
 
@@ -261,7 +263,7 @@ def gate_status(project: Project, args: dict) -> str:
         return records(_gate(project, spec, "G0"))
     if gate is not None:
         return records(_gate(project, spec, gate))
-    board = next((row["gates"] for row in reports.board(ctx) if row["spec"] == spec), {})
+    board = reports.board(ctx, only=[spec])[0]["gates"]  # this spec's row alone: no other spec's files are read for it (HQR-9)
     return records({"spec": spec, "lane": lane(ctx, spec),
                     "gates": [{"board": board.get(needed), **_gate(project, spec, needed, listed=True)} for needed in required_gates(ctx, spec)]})
 

@@ -144,8 +144,31 @@ def cmd_connect(args) -> int:
             print(f"{e.type:20} {notify.title(e, (cfg.get('notify') or {}).get('templates'))}")
         return 0
     if a == "mirror":
-        change = args.change
-        if args.merged:  # after the merge: the pull request merged as this commit (BWR-5)
+        change, merged = args.change, args.merged
+        if args.reviewed:  # a review that came after the merge: the pull request merged from the commit it is on (LRV-1)
+            if args.change or args.commit or args.merged:
+                print("give --reviewed <commit> alone", file=sys.stderr)
+                return 2
+            try:
+                held = pipeline.merged_from(ctx, args.reviewed)
+            except (core.KitError, OSError, ValueError) as exc:
+                print(f"the pull requests that hold {args.reviewed} could not be read: {exc}", file=sys.stderr)
+                return 2
+            if not held:
+                print("[]" if args.json else f"no merged pull request holds {args.reviewed}: nothing to mirror")
+                return 0
+            if len(held) > 1:
+                print(f"more than one merged pull request holds {args.reviewed} ({', '.join(found for found, _ in held)}): "
+                      "give --merged <commit> for the one that is meant", file=sys.stderr)
+                return 2
+            change, merged = held[0]
+            if pipeline.in_history(ctx, merged, "HEAD") is False:  # as a pull request merged into another branch (LRV-2)
+                print("[]" if args.json else f"{change} was merged as {merged[:12]}, which is not in the history of the commit checked out "
+                                             "here: nothing is mirrored")
+                return 0
+            if not args.json:
+                print(f"{args.reviewed[:12]} was reviewed on {change}, merged as {merged[:12]}")
+        elif args.merged:  # after the merge: the pull request merged as this commit (BWR-5)
             if args.change or args.commit:
                 print("give --merged <commit> alone, or --change pull/<n> with --commit if you like", file=sys.stderr)
                 return 2
@@ -165,19 +188,29 @@ def cmd_connect(args) -> int:
         elif not change:
             print("--change pull/<n> is required, or --merged <commit> after the merge", file=sys.stderr)
             return 2
-        rows = pipeline.mirror(ctx, change, args.commit, write=args.write, merged=args.merged)
+        rows = pipeline.mirror(ctx, change, args.commit, write=args.write, merged=merged)
         if args.json:
             print(json.dumps(rows, indent=2))
+        said = []
         for r in rows:
             state = "recorded" if r["written"] else ("waiting for " + ", ".join(r["missing"]) if r["missing"] else "ready to record (add --write)")
+            if r["missing"] and r.get("hint"):  # the holder of a role it waits for wrote a review that does not count (LRV-9)
+                state += f". {r['hint']}"
             if r.get("note"):
                 state = f"not recorded: {r['note']}"
             elif r.get("exception"):
                 state += ", with the single-approver exception: a reviewer also wrote the change"
+            said.append(f"{r['spec']} {r['gate']}: {r['decision']} - {state}")
             if not args.json:
-                print(f"{r['spec']} {r['gate']}: {r['decision']} - {state}")
+                print(said[-1])
         if not rows and not args.json:
             print("no review on this change carries an approval line for the current evidence of an open gate")
+        if args.summary and said:  # the run's page says what the job's log says about each gate (LRV-4)
+            try:
+                with open(args.summary, "a", encoding="utf-8", newline="\n") as fh:
+                    fh.write(f"## Mirroring the reviews of {change}\n\n" + "".join(f"- {line}\n" for line in said) + "\n")
+            except OSError as exc:  # what was recorded stands; the summary is a second place to read it
+                print(f"the summary could not be written to {args.summary}: {exc}", file=sys.stderr)
         return 0
     if a in ("run", "notify"):
         results = pipeline.run_checks(ctx)
@@ -225,6 +258,8 @@ def _cli(sub, common_args) -> None:
     sp.add_argument("--change", help="pull/<n>, for mirror")
     sp.add_argument("--merged", help="for mirror after the merge: the commit a pull request was merged as; the pull request and the "
                                      "reviewed commit are found from it")
+    sp.add_argument("--reviewed", help="for mirror after a review that came after the merge: the commit the review is on; the merged "
+                                       "pull request that holds it, and the commit it was merged as, are found from it")
     sp.add_argument("--write", action="store_true")
     sp.add_argument("--today")
     sp.add_argument("--changed-files")
