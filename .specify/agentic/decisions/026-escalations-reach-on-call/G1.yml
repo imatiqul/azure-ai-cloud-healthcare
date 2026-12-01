@@ -1,0 +1,16 @@
+schema: agentic-decision/1
+spec: 026-escalations-reach-on-call
+gate: G1
+decision: approve
+commit: d36dfeba1dc2427fb40c477b1143ff8d5add3c92
+evidence:
+  hash: sha256:78afdf5fd3d3ebb876ec0e8d209d77a1f27f6a9858463bd07e2241569c06302f
+  files:
+  - specs/026-escalations-reach-on-call/briefs/G1.md
+  - specs/026-escalations-reach-on-call/spec.md
+approvals:
+- reviewer: imatiqul
+  role: product-owner
+  review_ref: pull/100#review-6126511950
+single_approver_exception: true
+audit_head: sha256:6d4ca0f2c139f077b31fa89890a1b96eb2e0efa5b998681b2c8c4899950134ae
