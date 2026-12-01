@@ -2,9 +2,9 @@ schema: agentic-decision/1
 spec: 020-repository-hygiene
 gate: G3
 decision: approve
-commit: 5ad46d1f788c4098da7b0fb1f13c8e3b200363eb
+commit: a8e9f8601cee1d3d69b500ea1540b65131a1d47a
 evidence:
-  hash: sha256:90aef92685d59c85403855721594db85666dbe330bcba4e480d9ef2d9e7ab8b9
+  hash: sha256:1dc58fc95b3bbe30aaa8d9b9bf31a3c4f24587e640a2372949ea624ca7aefdf8
   files:
   - specs/020-repository-hygiene/briefs/G3.md
   - specs/020-repository-hygiene/impact.md
@@ -16,15 +16,35 @@ evidence:
 approvals:
 - reviewer: imatiqul
   role: solutions-architect
-  review_ref: pull/93#review-6104390602
+  review_ref: pull/99#review-6125806527
+- reviewer: imatiqul
+  role: devops-sre
+  review_ref: pull/99#review-6125806527
 - reviewer: imatiqul
   role: frontend
-  review_ref: pull/93#review-6104390602
+  review_ref: pull/99#review-6125806527
 - reviewer: imatiqul
   role: platform
-  review_ref: pull/93#review-6104390602
+  review_ref: pull/99#review-6125806527
 - reviewer: imatiqul
   role: security-compliance
-  review_ref: pull/93#review-6104390602
+  review_ref: pull/99#review-6125806527
 single_approver_exception: true
-audit_head: sha256:424ac99a94c2ed40114dfe70345e9c80a4499b94d24c553a63f66b743e987e66
+audit_head: sha256:db1ca9fb57e007bb38ae5d54dacb55c0f1b32a65adc07fe0692a3582bc1c8698
+superseded:
+- decision: approve
+  commit: 5ad46d1f788c4098da7b0fb1f13c8e3b200363eb
+  hash: sha256:90aef92685d59c85403855721594db85666dbe330bcba4e480d9ef2d9e7ab8b9
+  approvals:
+  - reviewer: imatiqul
+    role: solutions-architect
+    review_ref: pull/93#review-6104390602
+  - reviewer: imatiqul
+    role: frontend
+    review_ref: pull/93#review-6104390602
+  - reviewer: imatiqul
+    role: platform
+    review_ref: pull/93#review-6104390602
+  - reviewer: imatiqul
+    role: security-compliance
+    review_ref: pull/93#review-6104390602
