@@ -7,7 +7,7 @@ principles: [P-16, P-17]
 touches: [ci-pipeline]
 depends_on:
   nodes: []
-  specs: []
+  specs: [020-repository-hygiene]
 ---
 # Feature Specification: A failing gate stops the change, and everything the pipeline uses is pinned
 

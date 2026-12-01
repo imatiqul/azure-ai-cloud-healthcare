@@ -7,7 +7,7 @@ principles: [P-16, P-21]
 touches: [ci-pipeline]
 depends_on:
   nodes: []
-  specs: [014-pipeline-gates]
+  specs: [014-pipeline-gates, 020-repository-hygiene]
 ---
 # Feature Specification: A test that cannot run fails, and every skip is waived
 

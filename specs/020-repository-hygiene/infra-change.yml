@@ -1,4 +1,4 @@
-# Draft, waiting at gate G3. Infrastructure touched: repo-config.
+# Waiting at gate G3 again since 2026-12-01. Infrastructure touched: repo-config, and ci-pipeline since that day.
 impact: Nothing that is deployed changes. One tracked test report and 134 tracked generated files stop being tracked, .gitignore gains one rule, and one workflow is added. The workflow reads the repository and fails where a tracked file matches an ignore rule, or where the README and the LICENSE file name different licences. It writes nothing and uses no secret.
 policy_checks:
   # Nothing has been checked yet. The plan's second change writes the workflow; it is linted then, with the tool the
@@ -10,6 +10,6 @@ cost:
   # The repository is public, and GitHub does not charge for its standard runners in a public repository
   # (docs.github.com, "GitHub Actions billing", read on 2026-11-29).
   estimate_monthly: 0
-  # The budget is the owner's figure. The system map states none for repo-config, and none is made up here.
-  budget_monthly: null
+  # The budget is the owner's figure: $0 a month, his answer on 2026-12-01 to the plan's question 4.
+  budget_monthly: 0
   currency: USD

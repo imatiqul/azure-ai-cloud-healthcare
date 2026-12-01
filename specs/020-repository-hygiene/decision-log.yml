@@ -17,7 +17,12 @@ entries:
   source: https://github.com/imatiqul/azure-ai-cloud-healthcare/issues/82#issuecomment-7204786683
 - id: D-002
   title: Should the check of FR-004 become a required status check on main?
-  state: proposed
+  state: decided
+  outcome: No. The check of FR-004 is not a required status check on main. A pull request on which it fails can
+    still be merged, and the push to main then fails too.
+  why: As a required check, it would hold every pull request while Actions are off on this repository.
+  owner: imatiqul
+  decided_on: 2026-12-01
   proposed_by: agentic-mcp
   affects:
   - FR-004
