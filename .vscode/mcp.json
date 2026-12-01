@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "agentic-spec-kit": {
+      "type": "stdio",
+      "command": "python",
+      "args": [".specify/extensions/agentic-mcp/scripts/agentic_mcp.py", "--root", ".", "--allow-write", "decision-log"]
+    }
+  }
+}
