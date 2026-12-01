@@ -2,9 +2,9 @@ schema: agentic-decision/1
 spec: 020-repository-hygiene
 gate: G2
 decision: approve
-commit: 5ad46d1f788c4098da7b0fb1f13c8e3b200363eb
+commit: a8e9f8601cee1d3d69b500ea1540b65131a1d47a
 evidence:
-  hash: sha256:6f4bfed778dd5daec7579062793971c858d448c490a6ef60fa4102301710358e
+  hash: sha256:f103feae325bb0e606982f59fbe4d0fb76967d3711ff57db5418cde61b94b35d
   files:
   - specs/020-repository-hygiene/briefs/G2.md
   - specs/020-repository-hygiene/origin.yml
@@ -12,12 +12,12 @@ evidence:
 approvals:
 - reviewer: imatiqul
   role: product-owner
-  review_ref: pull/93#review-6104390602
+  review_ref: pull/99#review-6125806527
 - reviewer: imatiqul
   role: solutions-architect
-  review_ref: pull/93#review-6104390602
+  review_ref: pull/99#review-6125806527
 single_approver_exception: true
-audit_head: sha256:489a241b185a5ea3a3833cfa4463929715b23eedee956040c55c5b71bdb4c59e
+audit_head: sha256:464111b8d4ed41f57a4323d16eb97a0cb99c49b83f366fbfc495e333997150bb
 superseded:
 - decision: approve
   commit: 5f22f5188f77bc5b3e66dc37b290acf726692046
@@ -49,3 +49,13 @@ superseded:
   - reviewer: imatiqul
     role: solutions-architect
     review_ref: pull/90#review-6102984798
+- decision: approve
+  commit: 5ad46d1f788c4098da7b0fb1f13c8e3b200363eb
+  hash: sha256:6f4bfed778dd5daec7579062793971c858d448c490a6ef60fa4102301710358e
+  approvals:
+  - reviewer: imatiqul
+    role: product-owner
+    review_ref: pull/93#review-6104390602
+  - reviewer: imatiqul
+    role: solutions-architect
+    review_ref: pull/93#review-6104390602

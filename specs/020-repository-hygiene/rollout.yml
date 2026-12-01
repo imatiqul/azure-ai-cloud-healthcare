@@ -1,13 +1,13 @@
 schema: agentic-rollout/1
 # Draft, waiting at gate G3. Nothing in this spec is deployed, and no build output changes. The order is the order of the plan's three pull requests:
-# the repository's configuration first (the report, then the check), the shell's folder last.
-deploy: [repo-config, shell]
-rollback: [shell, repo-config]
+# the repository's configuration first (the report), then the pipeline (the check), the shell's folder last.
+deploy: [repo-config, ci-pipeline, shell]
+rollback: [shell, ci-pipeline, repo-config]
 flags: []
 compatibility_window: None is needed. Nothing reads the files that stop being tracked, and a working copy that still holds them builds as before.
 stages:
-  - {name: the pull request, scope: each of the three changes on a pull request of its own. The check runs there once the second change has added it. A build of the frontend on a clean checkout is run by hand before the third is merged, since no workflow builds it}
-  - {name: main, scope: the default branch after each merge, where the check runs again on the push}
+  - {name: the pull request, scope: "each of the three changes on a pull request of its own. The check runs there once the second change has added it. Every frontend project is built by hand on a clean checkout, at the commit before the third change and at its own, before the third is merged, since no workflow builds them"}
+  - {name: main, scope: "the default branch after each merge, where the check runs again on the push"}
 halt_signals:
   - the check fails on the push to main
   - a frontend project that built before a change does not build after it
