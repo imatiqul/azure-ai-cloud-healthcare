@@ -15,3 +15,9 @@ entries:
   - FR-001
   - FR-005
   source: https://github.com/imatiqul/azure-ai-cloud-healthcare/issues/82#issuecomment-7204786683
+- id: D-002
+  title: Should the check of FR-004 become a required status check on main?
+  state: proposed
+  proposed_by: agentic-mcp
+  affects:
+  - FR-004
