@@ -26,3 +26,4 @@ entries:
   proposed_by: agentic-mcp
   affects:
   - FR-004
+  review: pull/99#review-6126079002
