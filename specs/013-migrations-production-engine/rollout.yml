@@ -6,8 +6,8 @@ flags: []
 compatibility_window: One release per step of expand, migrate, contract. During expand and migrate the previous revision of each service runs against the new schema.
 stages:
   - {name: copy, scope: every step on the schema-only copy of each database, min_duration: 7d}
-  - {name: one service, scope: the service whose production schema differs least, in production, min_duration: 7d}
-  - {name: the rest, scope: the other eight services, one at a time}
+  - {name: one service, scope: "the service whose production schema differs least, in production", min_duration: 7d}
+  - {name: the rest, scope: "the other eight services, one at a time"}
 halt_signals:
   - a migration fails or takes longer than it did on the copy by more than half
   - any row fails to convert
