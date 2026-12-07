@@ -61,9 +61,11 @@ Then the configuration of the MCP client. For a client that reads `.mcp.json` in
 }
 ```
 
+- `reviewed_by` is the id under which the person who allowed the server is listed in `.specify/agentic/roles.yml`, as that file stands on the base branch. `CK-TOOL-ALLOWLIST` fails any other name, such as an e-mail address or `<person>`, on the change that brings it.
 - `CK-TOOL-ALLOWLIST` compares the two word for word: the same `command`, the same `args`. Change one and the other has to follow. It is asked of Standard and Regulated projects, and reads the server from eight configuration files (`extensions/agentic-team/README.md`); `.vscode/mcp.json` keeps its servers under `servers`.
 - Both paths are written from the project folder. Whether a client starts a project's servers in that folder has not been tried here. Where it does not, write both paths in full, in both entries alike.
 - Where `python` is not the Python that has PyYAML, name the one that is, in both entries alike.
+- The client's configuration belongs to no work item. Where a spec is worked through work items, `CK-PATH-DIFF` leaves the files `CK-TOOL-ALLOWLIST` reads to that check, in Standard and Regulated. A commit for a work item that changes one of them still fails `CK-PATH-DIFF`.
 
 ### Let it add questions to a decision log
 
@@ -114,7 +116,7 @@ Standard output carries protocol messages and nothing else. What the kit or a pr
 
 ## Not verified
 
-No MCP client has been run against this server: not Claude Code, not GitHub Copilot, not Cursor. Of these, none has called `decision_add`. On Windows only the kit's own tests have started it, on a runner hosted by GitHub; no person has run it on a Windows machine.
+One MCP client has been run against this server: GitHub Copilot, in VS Code, on the owner's Windows machine, on 2026-12-01. VS Code started the server from the configuration of the kit's reference repository, and Copilot called `decision_add`, which added a question to the decision log of a spec there, as a proposal, with a line in the audit log (`docs/design/mcp-setup-checks.md`). Whether it called the tools that read, and what they answered, was not looked at. Claude Code and Cursor have not been run against it.
 
 What has run: the tests in `tests/test_mcp.py`, which start the server and speak the protocol to it line by line, on Linux on Python 3.10 to 3.13; and the client of the official `mcp` package for Python, by hand on Linux and in one test that is skipped where the package is not installed. Version 2.3.0 of that client opened the server both ways, listed the tools and called them. Version 1.30.0 did the same with the handshake, the one way it has.
 

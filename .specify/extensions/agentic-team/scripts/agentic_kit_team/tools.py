@@ -10,9 +10,10 @@ has no allowlist yet, the one a change brings counts for the servers the base br
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 
-from agentic_kit.core import KIT_DIR, Context, Result, check
+from agentic_kit.core import KIT_DIR, PROFILES, Context, KitError, Result, check
 
 TOOLS = f"{KIT_DIR}/tools.yml"
 SCHEMA = "agentic-tools/1"
@@ -36,6 +37,7 @@ _EXACT_NPM = re.compile(r".+@\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?$")
 _SECRET = re.compile(r"[A-Za-z0-9_\-]{24,}")
 SKELETON = f"""schema: {SCHEMA}
 # The MCP servers coding agents may use in this repository. Read from the base branch.
+# reviewed_by is the id under which the person who allowed the server is listed in roles.yml.
 # A server launched through npx, uvx or similar must name an exact version; a container image must name a digest.
 mcp_servers: []
 #  - {{name: github, command: npx, args: ["-y", "@modelcontextprotocol/server-github@2025.4.8"], reviewed_by: <person>, reason: <why agents need it>}}
@@ -54,11 +56,28 @@ def _load(ctx: Context, rel: str):
     return json.loads(text)
 
 
+def asked(ctx: Context) -> bool:
+    """Whether CK-TOOL-ALLOWLIST runs for this project, by the rule the kit runs any check by: not in Lite."""
+    return ctx.profile not in PROFILES or ctx.profile in SYS
+
+
+def client_files(ctx: Context) -> dict[str, str]:
+    """The files coding agents read MCP servers from, and the key that holds them: the eight the kit knows, and those that
+    `kit.yml` adds under `team.tools.files`. CK-PATH-DIFF leaves these to this check where it is asked (MSC-1)."""
+    extra = {_from_root(f): "mcpServers" for f in ((ctx.kit().get("team") or {}).get("tools") or {}).get("files") or []
+             if str(f).strip()}
+    return {**CONFIG_FILES, **extra}
+
+
+def _from_root(path) -> str:
+    """A path from the project's root in the form git gives a changed file: no `./`, `/` between parts (MSC-7)."""
+    return posixpath.normpath(str(path).strip().replace("\\", "/"))
+
+
 def configured(ctx: Context) -> tuple[list[dict], list[tuple[str, str]]]:
     """Every MCP server an agent configuration in the repository names: ([{file, name, command, args, url, env}], [(problem, file)])."""
-    extra = {str(f): "mcpServers" for f in ((ctx.kit().get("team") or {}).get("tools") or {}).get("files") or []}
     found, problems = [], []
-    for rel, key in {**CONFIG_FILES, **extra}.items():
+    for rel, key in client_files(ctx).items():
         if not ctx.src.exists(rel):
             continue
         try:
@@ -95,21 +114,52 @@ def on_base(ctx: Context) -> set[tuple] | None:
 
 
 def allowlist(ctx: Context) -> tuple[dict[str, dict] | None, list[str]]:
+    """The servers that may run, by name, and what is wrong with the allowlist. Which servers may run is read from the base
+    branch where it has an allowlist (AGT-20); the allowlist's form is judged as the change brings it (MSC-6), so that a
+    name that is no person fails on the change that brings it, and a change that mends one passes."""
     holder = ctx.trusted if ctx.trusted.exists(TOOLS) else ctx.src
     if not holder.exists(TOOLS):
         return None, []
+    allowed, problems = _read_allowlist(ctx, holder)
+    if holder is not ctx.src and ctx.src.exists(TOOLS):
+        problems = _read_allowlist(ctx, ctx.src)[1]
+    return allowed, problems
+
+
+def _read_allowlist(ctx: Context, holder) -> tuple[dict[str, dict], list[str]]:
     data = holder.yaml(TOOLS)
     if not isinstance(data, dict) or data.get("schema") != SCHEMA:
         return {}, [f"must be a mapping with schema {SCHEMA}"]
     out, problems = {}, []
+    people = None
     for entry in data.get("mcp_servers") or []:
         if not isinstance(entry, dict) or not entry.get("name"):
             problems.append("each mcp_servers entry needs a name")
             continue
         if not entry.get("reviewed_by") or not str(entry.get("reason") or "").strip():
             problems.append(f"server {entry['name']} needs reviewed_by and reason: someone decided agents may use it, and why")
+        else:  # the one who allowed it is a person of roles.yml, as the roles file stands on the base branch (MSC-2)
+            if people is None:
+                people = _people(ctx)
+            names = entry["reviewed_by"] if isinstance(entry["reviewed_by"], list) else [entry["reviewed_by"]]
+            for name in names:
+                if isinstance(people, str):
+                    problems.append(f"server {entry['name']}: reviewed_by cannot be checked, {people}")
+                    break
+                if str(name).strip().lower() not in people:
+                    problems.append(f"server {entry['name']}: reviewed_by names {name}, who is no person in roles.yml. "
+                                    "The person who allowed a server is named by their id there")
         out[str(entry["name"])] = entry
     return out, problems
+
+
+def _people(ctx: Context) -> set[str] | str:
+    """The ids of the people of roles.yml, in lower case; or why roles.yml could not be read."""
+    try:
+        roles = ctx.roles()
+    except KitError as exc:
+        return str(exc)
+    return {str(p.get("id", "")).strip().lower() for p in roles.get("people") or [] if isinstance(p, dict) and p.get("id")}
 
 
 def unpinned(command: str, args: list[str]) -> str | None:

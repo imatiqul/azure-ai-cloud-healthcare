@@ -603,14 +603,19 @@ def standing_review(ctx: Context, adapter, change: str, cited, rec: dict) -> tup
     return cited, ""
 
 
-def _approver_problems(ctx: Context, adapter, holders: dict, review, change: str, reviewer: str, role: str | None) -> list[str]:
+def _approver_problems(ctx: Context, adapter, holders: dict, review, change: str, reviewer: str, role: str | None,
+                       ask_account: bool = True) -> list[str]:
+    """What keeps a review from standing for an approval. `ask_account`: ask who the account is as well, as the
+    credential of this run and roles.yml give it. `decision bind` leaves that to CK-DECISION-REVIEW (SVF-1)."""
     out = []
-    excluded = {x.lower() for x in (adapter.agent_identity(), adapter.ci_identity()) if x}
     who = review.reviewer.lower()
     if who != str(reviewer).lower():
         out.append(f"the record says {reviewer} but the review is by {review.reviewer}")
     if review.account_type != "User":
         out.append(f"{review.reviewer} is not a human account")
+    if not ask_account:
+        return out
+    excluded = {x.lower() for x in (adapter.agent_identity(), adapter.ci_identity()) if x}
     if who in excluded:
         out.append(f"{review.reviewer} is the agent's or CI's own identity")
     everyone = {p for people in holders.values() for p in people}

@@ -471,11 +471,13 @@ def lines_in(body: str) -> set[tuple[str, str, str]]:
     return {(m.group(1), m.group(2), m.group(3)) for m in _LINE.finditer(body or "")}
 
 
-def review_problems(ctx: Context, adapter, holders: dict, spec: str, entry: dict, review, change: str) -> list[str]:
+def review_problems(ctx: Context, adapter, holders: dict, spec: str, entry: dict, review, change: str,
+                    ask_account: bool = True) -> list[str]:
     """What keeps a review from standing for a decided entry; nothing where it stands (DRV-4). The rules about the
-    person are those of a gate's approval: CK-APPROVER's."""
+    person are those of a gate's approval: CK-APPROVER's. `ask_account`: ask who the account is as well, as the
+    credential of this run and roles.yml give it; `bind` does not (SVF-1)."""
     from .checks_gov import _approver_problems
-    out = _approver_problems(ctx, adapter, holders, review, change, str(entry.get("owner") or ""), None)
+    out = _approver_problems(ctx, adapter, holders, review, change, str(entry.get("owner") or ""), None, ask_account)
     if review.state != "APPROVED":
         out.append(f"the review state is {review.state or 'unknown'}, not APPROVED")
     wanted = (spec, one_line(entry.get("id")), decision_hash(spec, entry))
@@ -501,9 +503,12 @@ def _standing(ctx: Context, adapter, holders: dict, spec: str, entry: dict, chan
     return cited, ""
 
 
-def bind(ctx: Context, spec: str, entry_id: str, change: str, actor: dict | None = None) -> tuple[dict, bool]:
-    """Name in a decided entry the newest review on `change` that stands for it (DRV-3). Gives (the entry, whether
-    anything was written). Where no review stands for it, raises and writes nothing."""
+def bind(ctx: Context, spec: str, entry_id: str, change: str, actor: dict | None = None) -> tuple[dict, bool, list[str]]:
+    """Name in a decided entry the newest review on `change` that its owner approved with its line (DRV-3, SVF-1). Gives
+    (the entry, whether anything was written, what this run sees against the review it names). Who the account is,
+    as the credential of a run and roles.yml give it, is CK-DECISION-REVIEW's to ask where it runs: the owner's own
+    credential takes the owner for the agent. Where no review is the owner's approval with the line, raises and writes
+    nothing."""
     from . import adapters
     _need_spec(ctx, spec)
     doc = load(ctx, spec)
@@ -517,18 +522,23 @@ def bind(ctx: Context, spec: str, entry_id: str, change: str, actor: dict | None
     adapter = adapters.enforcement(ctx)
     holders = people_by_role(ctx.roles())
     mine = [r for r in adapter.reviews(change) if r.reviewer.lower() == str(normal["owner"] or "").lower()]
-    good = [r for r in mine if not review_problems(ctx, adapter, holders, spec, normal, r, change)]
+    good = [r for r in mine if not review_problems(ctx, adapter, holders, spec, normal, r, change, ask_account=False)]
     if not good:
         why = (f"{change} has no review by {normal['owner']}, who owns {normal['id']}" if not mine else
                f"the newest review by {normal['owner']} on {change}, {mine[-1].id}, does not stand for {normal['id']}: "
-               + "; ".join(review_problems(ctx, adapter, holders, spec, normal, mine[-1], change)))
+               + "; ".join(review_problems(ctx, adapter, holders, spec, normal, mine[-1], change, ask_account=False)))
         raise KitError(f"{why}.\nThe line is:\n\n  {decision_line(spec, normal)}\n\n"
                        f"It goes, on a line of its own, into the text of a review by {normal['owner']} that approves")
-    ref = f"{change}#review-{good[-1].id}"  # reviews come in the order they were given: the newest stands
+    named = good[-1]  # reviews come in the order they were given: the newest stands
+    seen = review_problems(ctx, adapter, holders, spec, normal, named, change)  # who the account is, as this run sees it
+    notes = [f"As this run sees it, review {named.id} would not stand for {normal['id']}: {'; '.join(seen)}. "
+             "CK-DECISION-REVIEW asks who the account is where it runs, with the credential that run uses and roles.yml "
+             "as the base branch holds it"] if seen else []
+    ref = f"{change}#review-{named.id}"
     if entry.get("review") == ref:
-        return normal, False
+        return normal, False, notes
     entry["review"] = ref
-    return _written(ctx, spec, doc, "bind", entry, actor, review=ref), True
+    return _written(ctx, spec, doc, "bind", entry, actor, review=ref), True, notes
 
 
 @check("CK-DECISION-REVIEW", ("GOV-6",),
@@ -719,13 +729,14 @@ def command(ctx: Context, args) -> int:
                            affects=args.affects, source=args.source or "")
             said = f"{entry['id']} is recorded as decided by {entry['owner']} on {entry['decided_on']}: {one_line(entry['outcome'])}"
         elif action == "bind":
-            entry, wrote = bind(ctx, spec, args.id or "", args.change or "")
+            entry, wrote, notes = bind(ctx, spec, args.id or "", args.change or "")
+            seen = "".join(f"\n{note}." for note in notes)  # what this run sees against the review, for the check to judge (SVF-1)
             if not wrote:  # with --json the entry alone goes to standard output, whether or not anything was written (PRV-7)
                 if args.json:
                     print(json.dumps(entry, indent=2))
-                print(f"{entry['id']} names {entry['review']} already. Nothing was written.", file=sys.stderr if args.json else sys.stdout)
+                print(f"{entry['id']} names {entry['review']} already. Nothing was written.{seen}", file=sys.stderr if args.json else sys.stdout)
                 return 0
-            said = f"{entry['id']} is bound to {entry['review']}, a review in which {entry['owner']} approved it"
+            said = f"{entry['id']} is bound to {entry['review']}, a review in which {entry['owner']} approved it{seen}"
         else:
             entry = supersede(ctx, spec, args.id or "", args.by or "")
             said = f"{entry['id']} is superseded by {entry['superseded_by']}"

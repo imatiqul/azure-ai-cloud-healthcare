@@ -15,7 +15,7 @@ $ARGUMENTS
    - the entry for `.specify/agentic/tools.yml`, with `reviewed_by` and `reason` left for the user to fill in;
    - the entry for the configuration of their MCP client.
    Where the user wants agents to leave the questions they meet in a spec's decision log, show the second pair, under "Let it add questions to a decision log", instead. Its `args` end with `--allow-write decision-log`, which turns on `decision_add`, the one tool of the server that writes.
-3. Tell the user what only they can do. The first entry goes in with their own name under `reviewed_by`, in a change that is reviewed and merged. The second follows it. Where the base branch already has an allowlist, the pipeline reads it from there: a server that is configured in the same change that lists it fails `CK-TOOL-ALLOWLIST` until the entry is merged.
+3. Tell the user what only they can do. The first entry goes in with their id under `reviewed_by`, the id under which they are listed in `.specify/agentic/roles.yml`, in a change that is reviewed and merged. `CK-TOOL-ALLOWLIST` fails any other name, such as an e-mail address. The second follows it. Where the base branch already has an allowlist, the pipeline reads it from there: a server that is configured in the same change that lists it fails `CK-TOOL-ALLOWLIST` until the entry is merged.
 4. When both are in, run `python .specify/extensions/agentic/scripts/agentic.py check CK-TOOL-ALLOWLIST` and show its lines as they are. In a Lite project the check is skipped and says so.
 
 ## Rules for the agent

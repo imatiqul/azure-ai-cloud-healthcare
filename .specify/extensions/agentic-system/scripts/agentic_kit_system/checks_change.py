@@ -957,18 +957,40 @@ def _order(items) -> list[str]:
     return [str(i.get("node") if isinstance(i, dict) else i) for i in items or []]
 
 
-@check("CK-ROLLOUT", ("CHG-18",), "a change to several deployable nodes states a deploy and rollback order that the map allows", profiles=SYS)
+def _stages(res: Result, doc, rel: str) -> None:
+    """Each key of a stage that has no value (SVF-2). In YAML's flow form a comma ends a value that is not quoted, and
+    the words after it become a key of their own: `{name: canary, scope: one tenant, then two}` holds `then two`."""
+    stages = doc.get("stages") if isinstance(doc, dict) else None
+    for number, stage in enumerate(stages if isinstance(stages, list) else [], 1):
+        if not isinstance(stage, dict):
+            continue  # CK-PROGRESSIVE asks that a stage is a mapping with a name and a scope
+        name = stage.get("name")
+        called = f" (`{' '.join(str(name).split())[:60]}`)" if isinstance(name, (str, int, float)) and str(name).strip() else ""
+        for key, value in stage.items():
+            if value is None:
+                res.fail(f"stage {number}{called} holds `{' '.join(str(key).split())[:80]}` with no value. In YAML's flow form, {{...}}, "
+                         "a comma ends a value that is not quoted, and the words after it became a key of their own: quote the value", rel)
+
+
+@check("CK-ROLLOUT", ("CHG-18",), "a change to several deployable nodes states a deploy and rollback order that the map allows, "
+                                  "and every stage of a stated rollout reads as written", profiles=SYS)
 def ck_rollout(ctx: Context, res: Result) -> None:
     smap = load_map(ctx)
     for spec in plan_specs(ctx):
         nodes = [t for t in touches(ctx, spec) if (smap.nodes.get(t) or {}).get("type") in DEPLOYABLE]
-        if len(nodes) < 2:
-            continue
         rel = f"specs/{spec}/{ROLLOUT}"
+        if len(nodes) < 2:
+            if ctx.src.exists(rel):
+                try:
+                    _stages(res, ctx.src.yaml(rel), rel)
+                except KitError:
+                    pass  # a rollout the order is not asked of is not read where it cannot be, as before (SVF-2)
+            continue
         if not ctx.src.exists(rel):
             res.fail(f"the spec touches {', '.join(nodes)} but states no deploy and rollback order", rel)
             continue
         doc = ctx.src.yaml(rel) or {}
+        _stages(res, doc, rel)
         deploy, rollback = _order(doc.get("deploy")), _order(doc.get("rollback"))
         for n in nodes:
             if n not in deploy:

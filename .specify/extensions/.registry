@@ -9,7 +9,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:57:57.102855+00:00"
+      "installed_at": "2026-12-07T06:24:53.416856+00:00"
     },
     "agentic-hipaa": {
       "version": "0.1.0",
@@ -19,7 +19,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:57:57.594094+00:00"
+      "installed_at": "2026-12-07T06:24:54.054286+00:00"
     },
     "agentic-system": {
       "version": "0.2.0",
@@ -29,7 +29,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:57:58.072476+00:00"
+      "installed_at": "2026-12-07T06:24:54.556093+00:00"
     },
     "agentic-quality": {
       "version": "0.4.0",
@@ -39,7 +39,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:57:58.576387+00:00"
+      "installed_at": "2026-12-07T06:24:55.068139+00:00"
     },
     "agentic-product": {
       "version": "0.5.0",
@@ -49,7 +49,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:57:59.070330+00:00"
+      "installed_at": "2026-12-07T06:24:55.622080+00:00"
     },
     "agentic-connect": {
       "version": "0.6.0",
@@ -59,7 +59,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:57:59.629332+00:00"
+      "installed_at": "2026-12-07T06:24:56.225769+00:00"
     },
     "agentic-team": {
       "version": "0.3.0",
@@ -69,7 +69,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:58:00.130428+00:00"
+      "installed_at": "2026-12-07T06:24:56.839608+00:00"
     },
     "agentic-mcp": {
       "version": "0.1.0",
@@ -79,7 +79,7 @@
       "priority": 10,
       "registered_commands": {},
       "registered_skills": [],
-      "installed_at": "2026-11-29T20:58:02.948163+00:00"
+      "installed_at": "2026-12-07T06:24:59.830732+00:00"
     }
   }
 }

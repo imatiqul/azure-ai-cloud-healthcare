@@ -8,7 +8,7 @@ from agentic_kit.checks_gov import decisions, own_repository, people_by_role, sh
 from agentic_kit.core import KIT_DIR, Context, KitError, Result, check
 
 from . import agents as ag
-from . import golden, work
+from . import golden, tools, work
 
 EXEMPT = ("specs/", ".specify/", ".claude/", ".github/", "system-map/")
 #: Token scopes that let the holder publish, deploy, rewrite CI or administer; none belongs on an agent's credential.
@@ -218,8 +218,11 @@ def ck_path_diff(ctx: Context, res: Result) -> None:
         res.notes.append("no spec in flight is being worked through work items")
         return
     covered = [g for i in active for g in work.allowed_globs(ctx, i, specs)]
+    # The files agents read MCP servers from are a person's decision about tools, which CK-TOOL-ALLOWLIST judges where it
+    # is asked; they belong to no work item (MSC-1). A commit for a work item that changes one is still caught above.
+    governed = set(tools.client_files(ctx)) if tools.asked(ctx) else set()
     for f in changed:
-        if not f.startswith(EXEMPT) and not work.match(f, covered):
+        if not f.startswith(EXEMPT) and f not in governed and not work.match(f, covered):
             res.fail(f"{f} changed, and no work item of a spec in flight declares it", f)
 
 

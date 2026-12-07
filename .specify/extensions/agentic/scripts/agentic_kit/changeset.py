@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import re
 
-from . import delivery, reports
-from .checks_gov import _commit, decisions, gate_roles, lane, own_repository, spec_front
+from . import adapters, delivery, reports
+from .checks_gov import _commit, _review, decisions, gate_roles, lane, own_repository, spec_front, standing_review
 from .checks_trace import _TASK, build_manifest
 from .core import KIT_DIR, Context, KitError
 
@@ -160,9 +160,54 @@ def _recorded(rel: str, rec: dict) -> tuple[dict, str]:
     return data, f"{data['decision']} at `{data['commit'][:12] or 'no commit'}`, by {people}"
 
 
+class _Reviews:
+    """The reviews of each pull request, asked of the enforcement channel once in a build of the page (SVF-4)."""
+
+    def __init__(self, adapter):
+        self.adapter, self.held = adapter, {}
+
+    def reviews(self, change: str) -> list:
+        if change not in self.held:
+            self.held[change] = self.adapter.reviews(change)
+        return self.held[change]
+
+
+def _channel(ctx: Context):
+    """The channel's reviews where the page asks it, as it asks it for the change's pull requests: in a git repository of
+    the project's own. None where it does not, or cannot (SVF-4)."""
+    if not own_repository(ctx):
+        return None
+    try:
+        return _Reviews(adapters.enforcement(ctx))
+    except (KitError, OSError, ValueError):
+        return None
+
+
+def _dismissed(ctx: Context, channel, rec: dict) -> str:
+    """What the channel says of a review a record names that was dismissed, and of the later review by the same person
+    that carries the same line for the same evidence, as CK-APPROVER finds it (BWR-1). Empty where it says nothing:
+    where the review stands, where the channel cannot be asked, or where it does not hold the review (SVF-4)."""
+    said = []
+    for ap in _items(rec.get("approvals")):
+        if not isinstance(ap, dict):
+            continue
+        try:
+            change, cited = _review(channel, ap.get("review_ref"))
+            if cited is None or cited.state != "DISMISSED":
+                continue
+            stood, _ = standing_review(ctx, channel, change, cited, rec)
+        except (KitError, OSError, ValueError):
+            continue  # the line is as before
+        said.append(f"The enforcement channel gives review {cited.id} as dismissed; " + (
+            f"review {stood.id}, later and by the same person, carries the same line for the same evidence" if stood is not cited
+            else "no later review by the same person carries the same line for the same evidence"))
+    return ". ".join(said)
+
+
 def _gates(ctx: Context, spec: str) -> Section:
     states = reports.board(ctx, [spec])[0]["gates"]  # as the gate board gives them, so the page and the board cannot disagree
     records = {str(rec.get("gate")): (rel, rec) for rel, rec in decisions(ctx) if str(rec.get("spec")) == spec}
+    channel = _channel(ctx) if records else None
     fast = lane(ctx, spec) == "fast"
     lines = [f"The {ctx.profile} profile asks this spec for {', '.join(states)}."
              + (" G1 to G3 are folded into G4: impact analysis puts the spec on the fast lane." if fast else "")]
@@ -189,6 +234,9 @@ def _gates(ctx: Context, spec: str) -> Section:
                 line += ". Single-approver exception: the reviewer also wrote the change"
             if entry["record"]["earlier_decisions"]:
                 line += f". Decided {entry['record']['earlier_decisions']} time(s) before"
+            gone = _dismissed(ctx, channel, records[gate][1]) if channel is not None else ""
+            if gone:
+                line += f". {gone}"
         if gate == open_gate:
             line += f". It needs {_needs(ctx, roles)}"
             if state == "open":

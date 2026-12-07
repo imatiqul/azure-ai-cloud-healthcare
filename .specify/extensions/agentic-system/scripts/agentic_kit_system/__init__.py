@@ -24,6 +24,7 @@ core.ARTIFACT_HOOKS.append(checks_map.artifact_hook)
 core.READING_HOOKS.append(checks_map.reading_hook)
 core.WHY_HOOKS.append(checks_map.why_hook)
 core.CHANGESET_HOOKS.append(programme.section)  # a programme seen from its parent (PRG-1)
+core.BRIEF_HOOKS.append(programme.brief_hook)  # the brief of a parent's gate names its children (SVF-3)
 
 
 def map_view(ctx) -> str:

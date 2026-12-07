@@ -47,24 +47,62 @@ def section(ctx: Context, spec: str) -> list[tuple[str, list[str]]]:
     return out
 
 
-# ── the parent's view ───────────────────────────────────────────────────────────
+BRIEF = "Children of this programme"
 
-def _children(ctx: Context, prog) -> list[str]:
-    if not isinstance(prog, dict):
-        return ["The `programme` entry of this spec's front matter is not a mapping, so no child can be read from it."]
+
+def _named(prog: dict) -> tuple[list, list[str]]:
+    """The children a `programme` entry names, in the rollout order and then as written, and that order (PRG-2)."""
     children = prog.get("children") if isinstance(prog.get("children"), list) else []
     rollout = [str(name) for name in prog.get("rollout") or []] if isinstance(prog.get("rollout"), list) else []
-    contract = prog.get("contract")
-    count = f"{len(children)} child{'ren' if len(children) != 1 else ''}"
-    lines = [(f"Shared contract: `{_shown(contract)}`. " if contract else "No shared contract is named. ")
-             + (f"{count}, in the rollout order." if children else "It names no child.")]
 
     def place(child) -> tuple[int, int]:
         name = str(child.get("spec", "")) if isinstance(child, dict) else ""
         return (rollout.index(name), 0) if name in rollout else (len(rollout), children.index(child))
 
+    return sorted(children, key=place), rollout
+
+
+def brief_hook(ctx: Context, spec: str, gate: str) -> list[tuple[str, list[str]]]:
+    """The brief of a parent's gate: its children as its own front matter names them (SVF-3). Nothing else is read for
+    it, so the brief, and the gate's line, stay as they are while the children move. Where each stands is on the page."""
+    prog = spec_front(ctx, spec).get("programme")
+    if not prog:
+        return []
+    if not isinstance(prog, dict):
+        return [(BRIEF, ["- The `programme` entry of the front matter is not a mapping, so no child can be read from it."])]
+    children, rollout = _named(prog)
+    contract = prog.get("contract")
+    lines = [f"- Shared contract: `{_shown(contract)}`." if contract else "- No shared contract is named.",
+             f"- Where each child stands is shown on the page of this change, `changeset --spec {spec}`, which is no part of a gate's evidence."]
+    for child in children:
+        if not isinstance(child, dict) or not child.get("spec"):
+            lines.append("- An entry under `children` names no spec.")
+            continue
+        name, repo, ref = str(child["spec"]), str(child.get("repo", ".")), str(child.get("ref", ""))
+        if repo == ".":
+            where = f"`{_shown(name)}`, in this repository"
+        else:
+            pin = f"pinned to `{ref[:7]}`" if adapters.COMMIT_ID.fullmatch(ref) else "not pinned to a commit id"
+            where = f"`{_shown(name)}` in `{_shown(repo)}`, {pin}"
+        lines.append(f"- {where}." + ("" if name in rollout else " The rollout order does not include it."))
+    if not children:
+        lines.append("- It names no child.")
+    return [(BRIEF, lines)]
+
+
+# ── the parent's view ───────────────────────────────────────────────────────────
+
+def _children(ctx: Context, prog) -> list[str]:
+    if not isinstance(prog, dict):
+        return ["The `programme` entry of this spec's front matter is not a mapping, so no child can be read from it."]
+    children, rollout = _named(prog)
+    contract = prog.get("contract")
+    count = f"{len(children)} child{'ren' if len(children) != 1 else ''}"
+    lines = [(f"Shared contract: `{_shown(contract)}`. " if contract else "No shared contract is named. ")
+             + (f"{count}, in the rollout order." if children else "It names no child.")]
+
     elsewhere = False
-    for number, child in enumerate(sorted(children, key=place), 1):
+    for number, child in enumerate(children, 1):
         if not isinstance(child, dict) or not child.get("spec"):
             lines.append(f"{number}. An entry under `children` that names no spec: it is not a mapping with the key `spec`.")
             continue
